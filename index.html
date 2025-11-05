@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>利润测算系统</title>
+    <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #4b6cb7 0%, #182848 100%);
+            color: white;
+            padding: 20px 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            padding: 30px;
+        }
+        
+        .upload-section {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+            border: 2px dashed #d1d8e0;
+            text-align: center;
+        }
+        
+        .upload-btn {
+            display: inline-block;
+            background: #4b6cb7;
+            color: white;
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+            margin: 10px;
+        }
+        
+        .upload-btn:hover {
+            background: #3a5795;
+            transform: translateY(-2px);
+        }
+        
+        .file-name {
+            margin-top: 10px;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .process-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+            margin: 10px;
+        }
+        
+        .process-btn:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+        
+        .export-btn {
+            background: #17a2b8;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+            margin: 10px;
+        }
+        
+        .export-btn:hover {
+            background: #138496;
+            transform: translateY(-2px);
+        }
+        
+        .results-section {
+            margin-top: 30px;
+        }
+        
+        .summary-cards {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            flex: 1;
+            min-width: 200px;
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        
+        .card h3 {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        
+        .card .value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #4b6cb7;
+        }
+        
+        .profit-positive {
+            color: #28a745;
+        }
+        
+        .profit-negative {
+            color: #dc3545;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+        
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        th {
+            background-color: #f1f5f9;
+            font-weight: 600;
+            color: #4b6cb7;
+            position: sticky;
+            top: 0;
+        }
+        
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .matched-row {
+            background-color: #e7f7e7;
+        }
+        
+        .freight-row {
+            background-color: #e7f3ff;
+        }
+        
+        .table-container {
+            max-height: 500px;
+            overflow-y: auto;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 14px;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 30px;
+        }
+        
+        .instructions {
+            background: #e7f3ff;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        
+        .instructions h3 {
+            color: #4b6cb7;
+            margin-bottom: 10px;
+        }
+        
+        .instructions ul {
+            padding-left: 20px;
+        }
+        
+        .instructions li {
+            margin-bottom: 5px;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .matched-badge {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .freight-badge {
+            background-color: #cce5ff;
+            color: #004085;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>利润测算系统</h1>
+            <p class="subtitle">自动匹配采购金额，计算利润，支持数据导入导出</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="instructions">
+                <h3>使用说明</h3>
+                <ul>
+                    <li>上传包含"单据号"、"交易类型"、"结算金额"和"子订单号"、"采购金额（CNY）"的Excel文件</li>
+                    <li>系统将自动匹配单据号与子订单号，填充采购金额</li>
+                    <li>运费回款直接计入利润（采购金额为0）</li>
+                    <li>系统会计算每笔交易的利润并汇总</li>
+                    <li>支持导出处理后的数据为Excel文件</li>
+                </ul>
+            </div>
+            
+            <div class="upload-section">
+                <input type="file" id="fileInput" accept=".xlsx, .xls" style="display: none;">
+                <div class="upload-btn" id="uploadBtn">选择Excel文件</div>
+                <span class="file-name" id="fileName">未选择文件</span>
+                <br>
+                <button class="process-btn" id="processBtn">处理数据</button>
+                <button class="export-btn" id="exportBtn" disabled>导出结果</button>
+            </div>
+            
+            <div class="summary-cards">
+                <div class="card">
+                    <h3>总交易数</h3>
+                    <div class="value" id="totalTransactions">0</div>
+                </div>
+                <div class="card">
+                    <h3>总销售额</h3>
+                    <div class="value" id="totalSales">¥0.00</div>
+                </div>
+                <div class="card">
+                    <h3>总采购额</h3>
+                    <div class="value" id="totalPurchase">¥0.00</div>
+                </div>
+                <div class="card">
+                    <h3>总利润</h3>
+                    <div class="value" id="totalProfit">¥0.00</div>
+                </div>
+            </div>
+            
+            <div class="results-section">
+                <h2>处理结果</h2>
+                <div class="table-container">
+                    <table id="resultsTable">
+                        <thead>
+                            <tr>
+                                <th>单据号</th>
+                                <th>交易类型</th>
+                                <th>结算金额</th>
+                                <th>采购金额</th>
+                                <th>利润</th>
+                                <th>匹配状态</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultsBody">
+                            <!-- 数据将通过JavaScript填充 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>利润测算系统 &copy; 2023 | 自动匹配采购金额，计算利润</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const fileInput = document.getElementById('fileInput');
+            const uploadBtn = document.getElementById('uploadBtn');
+            const fileName = document.getElementById('fileName');
+            const processBtn = document.getElementById('processBtn');
+            const exportBtn = document.getElementById('exportBtn');
+            const resultsBody = document.getElementById('resultsBody');
+            const totalTransactions = document.getElementById('totalTransactions');
+            const totalSales = document.getElementById('totalSales');
+            const totalPurchase = document.getElementById('totalPurchase');
+            const totalProfit = document.getElementById('totalProfit');
+            
+            let processedData = [];
+            
+            // 上传文件
+            uploadBtn.addEventListener('click', function() {
+                fileInput.click();
+            });
+            
+            fileInput.addEventListener('change', function() {
+                if (fileInput.files.length > 0) {
+                    fileName.textContent = fileInput.files[0].name;
+                    exportBtn.disabled = true;
+                } else {
+                    fileName.textContent = '未选择文件';
+                }
+            });
+            
+            // 处理数据
+            processBtn.addEventListener('click', function() {
+                if (fileInput.files.length === 0) {
+                    alert('请先选择Excel文件');
+                    return;
+                }
+                
+                const file = fileInput.files[0];
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        
+                        // 获取第一个工作表
+                        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+                        
+                        // 处理数据
+                        processedData = processData(jsonData);
+                        
+                        // 显示结果
+                        displayResults(processedData);
+                        
+                        // 启用导出按钮
+                        exportBtn.disabled = false;
+                    } catch (error) {
+                        console.error('处理文件时出错:', error);
+                        alert('处理文件时出错，请检查文件格式是否正确');
+                    }
+                };
+                
+                reader.readAsArrayBuffer(file);
+            });
+            
+            // 导出数据
+            exportBtn.addEventListener('click', function() {
+                if (processedData.length === 0) {
+                    alert('没有可导出的数据');
+                    return;
+                }
+                
+                // 创建工作簿
+                const wb = XLSX.utils.book_new();
+                
+                // 准备导出数据
+                const exportData = [
+                    ['单据号', '交易类型', '结算金额', '采购金额', '利润', '匹配状态']
+                ];
+                
+                processedData.forEach(item => {
+                    exportData.push([
+                        item['单据号'],
+                        item['交易类型'],
+                        item['结算金额'],
+                        item['采购金额'],
+                        item['利润'],
+                        item['匹配状态']
+                    ]);
+                });
+                
+                // 创建工作表
+                const ws = XLSX.utils.aoa_to_sheet(exportData);
+                
+                // 将工作表添加到工作簿
+                XLSX.utils.book_append_sheet(wb, ws, '利润测算结果');
+                
+                // 导出文件
+                XLSX.writeFile(wb, '利润测算结果.xlsx');
+            });
+            
+            // 处理数据函数
+            function processData(data) {
+                if (data.length < 2) return [];
+                
+                // 获取表头
+                const headers = data[0];
+                
+                // 找到关键列的索引
+                const docNoIndex = headers.indexOf('单据号');
+                const transTypeIndex = headers.indexOf('交易类型');
+                const settleAmountIndex = headers.indexOf('结算金额');
+                const purchaseAmountIndex = headers.indexOf('采购金额');
+                const subOrderIndex = headers.indexOf('子订单号');
+                const purchaseCNYIndex = headers.indexOf('采购金额（CNY）');
+                
+                // 提取主表数据
+                const mainData = [];
+                for (let i = 1; i < data.length; i++) {
+                    if (data[i].length > Math.max(docNoIndex, transTypeIndex, settleAmountIndex, purchaseAmountIndex)) {
+                        mainData.push({
+                            '单据号': data[i][docNoIndex],
+                            '交易类型': data[i][transTypeIndex],
+                            '结算金额': data[i][settleAmountIndex],
+                            '采购金额': data[i][purchaseAmountIndex]
+                        });
+                    }
+                }
+                
+                // 提取子订单数据
+                const subOrderData = [];
+                for (let i = 1; i < data.length; i++) {
+                    if (data[i].length > Math.max(subOrderIndex, purchaseCNYIndex) && data[i][subOrderIndex]) {
+                        subOrderData.push({
+                            '子订单号': data[i][subOrderIndex],
+                            '采购金额（CNY）': data[i][purchaseCNYIndex]
+                        });
+                    }
+                }
+                
+                // 匹配采购金额
+                const result = [];
+                
+                mainData.forEach(item => {
+                    let purchaseAmount = null;
+                    let matchStatus = '';
+                    let isFreight = false;
+                    
+                    // 检查是否是运费回款
+                    if (item['交易类型'] === '运费回款' || item['交易类型'] === '运费冲回') {
+                        // 运费回款直接计入利润，采购金额为0
+                        purchaseAmount = 0;
+                        matchStatus = '已匹配';
+                        isFreight = true;
+                    } else {
+                        // 查找匹配的子订单
+                        for (let i = 0; i < subOrderData.length; i++) {
+                            if (subOrderData[i]['子订单号'] === item['单据号']) {
+                                purchaseAmount = subOrderData[i]['采购金额（CNY）'];
+                                matchStatus = '已匹配';
+                                break;
+                            }
+                        }
+                    }
+                    
+                    // 计算利润
+                    let profit = null;
+                    if (matchStatus === '已匹配' && purchaseAmount !== null && item['结算金额'] !== null) {
+                        profit = parseFloat(item['结算金额']) - parseFloat(purchaseAmount);
+                    }
+                    
+                    result.push({
+                        '单据号': item['单据号'],
+                        '交易类型': item['交易类型'],
+                        '结算金额': item['结算金额'],
+                        '采购金额': purchaseAmount,
+                        '利润': profit,
+                        '匹配状态': matchStatus,
+                        'isFreight': isFreight
+                    });
+                });
+                
+                console.log(`处理完成: ${result.length} 条记录`);
+                return result;
+            }
+            
+            // 显示结果函数
+            function displayResults(data) {
+                // 清空表格
+                resultsBody.innerHTML = '';
+                
+                // 计算汇总数据
+                let totalTrans = 0;
+                let totalSalesAmount = 0;
+                let totalPurchaseAmount = 0;
+                let totalProfitAmount = 0;
+                
+                data.forEach(item => {
+                    // 只显示已匹配的记录
+                    if (item['匹配状态'] !== '已匹配') return;
+                    
+                    const row = document.createElement('tr');
+                    
+                    // 添加特殊行的样式类
+                    if (item['匹配状态'] === '已匹配') {
+                        row.classList.add('matched-row');
+                    }
+                    if (item.isFreight) {
+                        row.classList.add('freight-row');
+                    }
+                    
+                    // 创建状态徽章
+                    let statusBadge = '';
+                    if (item['匹配状态'] === '已匹配') {
+                        if (item.isFreight) {
+                            statusBadge = '<span class="status-badge freight-badge">运费</span>';
+                        } else {
+                            statusBadge = '<span class="status-badge matched-badge">已匹配</span>';
+                        }
+                    }
+                    
+                    // 填充数据
+                    row.innerHTML = `
+                        <td>${item['单据号'] || ''}</td>
+                        <td>${item['交易类型'] || ''}</td>
+                        <td>${formatCurrency(item['结算金额'])}</td>
+                        <td>${formatCurrency(item['采购金额'])}</td>
+                        <td class="${item['利润'] !== null ? (item['利润'] >= 0 ? 'profit-positive' : 'profit-negative') : ''}">
+                            ${formatCurrency(item['利润'])}
+                        </td>
+                        <td>${statusBadge}</td>
+                    `;
+                    
+                    resultsBody.appendChild(row);
+                    
+                    // 更新汇总数据
+                    if (item['结算金额'] !== null) {
+                        totalTrans++;
+                        totalSalesAmount += parseFloat(item['结算金额']);
+                    }
+                    
+                    if (item['采购金额'] !== null) {
+                        totalPurchaseAmount += parseFloat(item['采购金额']);
+                    }
+                    
+                    if (item['利润'] !== null) {
+                        totalProfitAmount += parseFloat(item['利润']);
+                    }
+                });
+                
+                // 更新汇总卡片
+                totalTransactions.textContent = totalTrans;
+                totalSales.textContent = `¥${formatNumber(totalSalesAmount)}`;
+                totalPurchase.textContent = `¥${formatNumber(totalPurchaseAmount)}`;
+                totalProfit.textContent = `¥${formatNumber(totalProfitAmount)}`;
+                totalProfit.className = `value ${totalProfitAmount >= 0 ? 'profit-positive' : 'profit-negative'}`;
+            }
+            
+            // 格式化货币显示
+            function formatCurrency(value) {
+                if (value === null || value === undefined || value === '') return '-';
+                const num = parseFloat(value);
+                return isNaN(num) ? '-' : `¥${formatNumber(num)}`;
+            }
+            
+            // 格式化数字
+            function formatNumber(num) {
+                return num.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+            }
+        });
+    </script>
+</body>
+</html>
